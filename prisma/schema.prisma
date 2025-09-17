@@ -1,0 +1,85 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  username  String    @unique
+  password  String
+  name      String
+  role      Role      @default(STUDENT)
+  orders    Order[]
+  // REMOVED: loans     Loan[]
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+model MenuItem {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  name        String      @unique
+  price       Float
+  stock       Int         @default(0)
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  user        User          @relation(fields: [userId], references: [id])
+  userId      String        @db.ObjectId
+  items       OrderItem[]
+  total       Float
+  status      OrderStatus   @default(PENDING)
+  paymentType PaymentType?  // Nullable, but now only 'CASH' is an option
+  amountPaid  Float?        // Nullable, updated by admin
+  balance     Float?        // Nullable, updated by admin
+  createdAt   DateTime      @default(now())
+  // REMOVED: loan        Loan?         @relation(fields: [loanId], references: [id])
+  // REMOVED: loanId      String?       @unique @db.ObjectId
+}
+
+enum OrderStatus {
+  PENDING
+  // PREPARING
+  READY
+  // Keep as per your current schema, without PAID/CANCELLED
+}
+
+enum PaymentType {
+  CASH
+  // REMOVED: LOAN
+}
+
+model OrderItem {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  order     Order     @relation(fields: [orderId], references: [id])
+  orderId   String    @db.ObjectId
+  item      MenuItem  @relation(fields: [itemId], references: [id])
+  itemId    String    @db.ObjectId
+  quantity  Int
+}
+
+// REMOVED: Loan model entirely
+/*
+model Loan {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String    @db.ObjectId
+  user        User      @relation(fields: [userId], references: [id])
+  orderId     String    @unique @db.ObjectId
+  order       Order     @relation(fields: [orderId], references: [id])
+  amount      Float
+  paid        Float     @default(0)
+  cleared     Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+}
+*/
